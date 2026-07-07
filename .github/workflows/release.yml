@@ -44,7 +44,7 @@ jobs:
             tar -czf "build/dxvk-nvapi-${VERSION}.tar.gz" -C build "dxvk-nvapi-${VERSION}"
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: dxvk-nvapi ${{ steps.version.outputs.version }} (msfs)
           files: build/dxvk-nvapi-${{ steps.version.outputs.version }}.tar.gz
