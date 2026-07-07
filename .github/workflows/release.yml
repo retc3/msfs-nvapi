@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build (without leading v, e.g. 0.9.2-msfs1)'
+        required: true
+
+jobs:
+  build-release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Determine version
+        id: version
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build release package
+        uses: Joshua-Ashton/arch-mingw-github-action@617caabb7a2f459c4e6dca76e0eb4974d7dc20b2
+        with:
+          command: |
+            ./package-release.sh "${VERSION}" build
+            tar -czf "build/dxvk-nvapi-${VERSION}.tar.gz" -C build "dxvk-nvapi-${VERSION}"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: dxvk-nvapi ${{ steps.version.outputs.version }} (msfs)
+          files: build/dxvk-nvapi-${{ steps.version.outputs.version }}.tar.gz
+          draft: false
+          generate_release_notes: true
